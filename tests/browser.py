@@ -29,7 +29,12 @@ try:
         assert page.locator("#galleryCount").inner_text().startswith(f"{m[i][j]} examples")
         page.locator("#gallery button").first.click()
         assert "misclassified" in page.locator("#status").inner_text()
+        page.locator("#occlusion summary").click()
+        assert page.locator("#occlusionGrid span").count()==64
+        assert "original score" in page.locator("#occlusionSummary").inner_text()
         page.locator("#clear").click()
+        assert page.locator("#occlusionGrid span").count()==0
+        page.locator("#occlusion summary").click()
         assert page.locator("#digit").inner_text()=="—"
         box=page.locator("#pad").bounding_box()
         page.mouse.move(box["x"]+130,box["y"]+60)

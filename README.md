@@ -62,3 +62,10 @@ See [model card](docs/model-card.md), [dataset attribution](assets/DATA.md), and
 ## Design & provenance
 
 Original paper-and-ink interface inspired by the tactile sketchpad workflow and interactive ML notebook conventions. Built with AI assistance, then executed and tested; numerical results come from the included training script, not estimated or fabricated. No proprietary visual assets.
+
+## A 90-second investigation
+1. Filter the gallery to *Models disagree* and choose a digit.
+2. Switch classifiers. Check which score changed, then expand **Which pixels matter?** to view 64 single-pixel erasure experiments. An orange cell decreases the fixed original top score; a teal cell increases it. The diagram displays percentage-point differences rather than a confidence estimate.
+3. Compare the same input using the keyboard pixel editor. The original sample label is removed as soon as you edit it. Use the confusion matrix to check how common a mistake actually is.
+
+The occlusion demo adapts the perturbation idea in [Zeiler & Fergus (ECCV 2014)](https://arxiv.org/abs/1311.2901) to 8-by-8 dense classifiers. It is a local score sensitivity analysis, not their convolutional-network visualization method: erasing a pixel may create an unrealistic input, and effects need not combine additively. No model is retrained.

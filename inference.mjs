@@ -25,3 +25,13 @@ export function classMetrics(matrix){
   return {digit,support,precision:predicted?tp/predicted:null,recall:support?tp/support:null};
  });
 }
+
+// Local perturbation test: erase a single input pixel, keep the target class fixed.
+export function occlusionSensitivity(pixels,layers){
+ const p=infer(pixels,layers),target=argmax(p),baseScore=p[target];
+ return {target,baseScore,deltas:pixels.map((v,i)=>{
+   if(v===0)return 0;
+   const changed=pixels.slice();changed[i]=0;
+   return baseScore-infer(changed,layers)[target];
+ })};
+}
