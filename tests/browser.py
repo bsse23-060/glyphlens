@@ -38,16 +38,48 @@ try:
         page.mouse.up()
         assert page.locator("#digit").inner_text()!="—"
         assert "Freehand mode" in page.locator("#status").inner_text()
-        page.locator('[data-model="neural"]').click()
+        page.locator("#clear").click()
+        page.locator("#pixelEditor summary").click()
+        first=page.locator("#editGrid button").first
+        first.focus()
+        first.press("Space")
+        assert first.get_attribute("aria-label").endswith("50 percent")
+        first.press("ArrowRight")
+        second=page.locator("#editGrid button").nth(1)
+        assert second.evaluate("el => el === document.activeElement")
+        second.press("Enter")
+        second.press("Enter")
+        assert second.get_attribute("aria-label").endswith("100 percent")
+        assert "Custom pixel input" in page.locator("#status").inner_text()
+        assert page.locator("#otherScore").inner_text().startswith("Neural network:")
+        assert page.locator("#digit").inner_text()!=chr(8212)
         page.locator("#random").click()
+        assert "Actual label:" in page.locator("#status").inner_text()
+        first.click()
+        assert "Actual label:" not in page.locator("#status").inner_text()
+        assert page.locator("#origin").inner_text()=="CUSTOM PIXELS"
+        page.locator("#digitReport summary").click()
+        assert page.locator("#digitMetrics tr").count()==10
+        expected=m[0][0]/sum(m[0])*100
+        assert page.locator("#digitMetrics tr").first.locator("td").last.inner_text()==f"{expected:.1f}%"
+        assert page.locator("#digitCaption").inner_text().startswith("Logistic regression")
+        page.locator('[data-model="neural"]').click()
+        assert page.locator('[data-model="neural"]').get_attribute("aria-pressed")=="true"
+        assert page.locator("#digitCaption").inner_text().startswith("Neural network")
+        assert page.locator("#otherScore").inner_text().startswith("Logistic regression:")
+        page.locator("#pixelEditor summary").click()
+        page.locator("#digitReport summary").click()
         page.locator("#resetFilter").click()
+        page.locator("#gallery button").first.click()
         page.evaluate("window.scrollTo(0,0)")
-        page.screenshot(path=root/"docs"/"studio.png", full_page=True)
+        if os.getenv("UPDATE_SCREENSHOTS"): page.screenshot(path=root/"docs"/"studio.png", full_page=True)
         page.set_viewport_size({"width":390,"height":844})
+        page.locator("#pixelEditor summary").click()
+        page.locator("#digitReport summary").click()
         assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
-        page.screenshot(path=root/"docs"/"mobile.png",full_page=True)
+        if os.getenv("UPDATE_SCREENSHOTS"): page.screenshot(path=root/"docs"/"mobile.png",full_page=True)
         assert not errors, errors
         browser.close()
-        print("Browser: draw, clear, toggle, random sample, filter, matrix selection, gallery, mobile viewport all passed")
+        print("Browser: draw, clear, toggle, random sample, filter, matrix selection, gallery, keyboard editor, per-digit metrics, mobile viewport all passed")
 finally:
     server.shutdown()

@@ -6,8 +6,9 @@
 ![GlyphLens desktop studio](docs/studio.png)
 
 ## Explore
-- Draw with mouse or touch; preview the 8×8 representation used by the classifiers.
+- Draw with mouse or touch; preview the 8-by-8 representation used by the classifiers. Expand the pixel editor to modify each input cell with mouse or keyboard (arrows to move; Space/Enter to cycle intensity).
 - Toggle logistic regression versus a 32-unit neural network. Both produce ten class scores using compact, exported weights and transparent JavaScript inference.
+- Inspect per-digit precision and recall derived from the selected classifier's confusion matrix, and compare the other classifier's top score.
 - Filter a real held-out sample gallery by errors or model disagreement; select a confusion-matrix cell or sample to investigate.
 - No cloud scoring API or user data collection. The static web app works on any static server.
 
@@ -38,6 +39,8 @@ python tests/browser.py
 ```
 
 Windows: set the two thread-count environment variables in PowerShell before running the trainer if desired.
+
+Browser tests run headless; set `PLAYWRIGHT_CHANNEL=chrome` to use an installed Chrome instead, or `CHROMIUM_PATH` for an explicit Chromium executable. Set `UPDATE_SCREENSHOTS=1` to regenerate the documentation screenshots; normal tests do not change them.
 
 The GitHub Pages source can be set to the repository root. No compilation step.
 

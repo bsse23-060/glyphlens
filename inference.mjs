@@ -16,3 +16,12 @@ export function normalizeInk(data,width,height){
  for(let y=0;y<8;y++)for(let x=0;x<8;x++){let sum=0;for(let j=0;j<n;j++)for(let i=0;i<n;i++){let xx=Math.floor(x0+(x+(i+.5)/n-ox)/s),yy=Math.floor(y0+(y+(j+.5)/n-oy)/s);if(xx>=x0&&xx<=x1&&yy>=y0&&yy<=y1)sum+=data[(yy*width+xx)*4]/255;}out[y*8+x]=16*sum/(n*n);}
  return out;
 }
+
+
+// Matrix rows are true classes; columns are predicted classes.
+export function classMetrics(matrix){
+ return matrix.map((row,digit)=>{
+  const support=row.reduce((a,b)=>a+b,0), predicted=matrix.reduce((sum,r)=>sum+r[digit],0),tp=row[digit];
+  return {digit,support,precision:predicted?tp/predicted:null,recall:support?tp/support:null};
+ });
+}
