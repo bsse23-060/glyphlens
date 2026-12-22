@@ -1,0 +1,53 @@
+from pathlib import Path
+import functools, http.server, threading, json
+from playwright.sync_api import sync_playwright
+import os
+
+root = Path(__file__).resolve().parents[1]
+evaluation=json.loads((root/"assets/evaluation.json").read_text())
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=root))
+threading.Thread(target=server.serve_forever, daemon=True).start()
+try:
+    with sync_playwright() as p:
+        executable=os.getenv("CHROMIUM_PATH")
+        browser=p.chromium.launch(executable_path=executable, channel=os.getenv("PLAYWRIGHT_CHANNEL"), args=["--no-sandbox"] if executable and os.name!="nt" else [])
+        page=browser.new_page(viewport={"width":1440,"height":1100})
+        errors=[]
+        page.on("pageerror",lambda err: errors.append(str(err)))
+        page.goto(f"http://127.0.0.1:{server.server_port}/")
+        page.wait_for_function("document.querySelector('#neuralAcc').textContent !== '—'")
+        page.locator("#random").click()
+        assert "Actual label:" in page.locator("#status").inner_text()
+        page.locator('[data-model="linear"]').click()
+        assert "Linear predicts" in page.locator("#comparison").inner_text()
+        page.locator("#filter").select_option("wrong")
+        m=evaluation["models"]["linear"]["confusion"]
+        errors_count=sum(m[i][j] for i in range(10) for j in range(10) if i!=j)
+        assert page.locator("#galleryCount").inner_text().startswith(f"{errors_count} examples")
+        i,j=next((i,j) for i in range(10) for j in range(10) if i!=j and m[i][j])
+        page.locator(f'button[aria-label="Actual {i}, predicted {j}: {m[i][j]} samples"]').click()
+        assert page.locator("#galleryCount").inner_text().startswith(f"{m[i][j]} examples")
+        page.locator("#gallery button").first.click()
+        assert "misclassified" in page.locator("#status").inner_text()
+        page.locator("#clear").click()
+        assert page.locator("#digit").inner_text()=="—"
+        box=page.locator("#pad").bounding_box()
+        page.mouse.move(box["x"]+130,box["y"]+60)
+        page.mouse.down()
+        page.mouse.move(box["x"]+130,box["y"]+220,steps=15)
+        page.mouse.up()
+        assert page.locator("#digit").inner_text()!="—"
+        assert "Freehand mode" in page.locator("#status").inner_text()
+        page.locator('[data-model="neural"]').click()
+        page.locator("#random").click()
+        page.locator("#resetFilter").click()
+        page.evaluate("window.scrollTo(0,0)")
+        page.screenshot(path=root/"docs"/"studio.png", full_page=True)
+        page.set_viewport_size({"width":390,"height":844})
+        assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
+        page.screenshot(path=root/"docs"/"mobile.png",full_page=True)
+        assert not errors, errors
+        browser.close()
+        print("Browser: draw, clear, toggle, random sample, filter, matrix selection, gallery, mobile viewport all passed")
+finally:
+    server.shutdown()

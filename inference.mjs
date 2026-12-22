@@ -1,0 +1,18 @@
+export function infer(pixels,layers){
+ if(pixels.length!==64||pixels.some(x=>!Number.isFinite(x)||x<0||x>16))throw new Error("Expected 64 pixels in [0,16]");
+ let a=pixels.map(x=>x/16);
+ layers.forEach(({w,b},i)=>{a=b.map((bias,j)=>bias+a.reduce((sum,v,k)=>sum+v*w[k][j],0));if(i<layers.length-1)a=a.map(v=>Math.max(0,v));});
+ const m=Math.max(...a),e=a.map(v=>Math.exp(v-m)),s=e.reduce((a,b)=>a+b,0);return e.map(v=>v/s);
+}
+export const argmax=p=>p.reduce((best,v,i)=>v>p[best]?i:best,0);
+export function normalizeInk(data,width,height){
+ if(data.length!==width*height*4)throw new Error("Unexpected image data");
+ let x0=width,y0=height,x1=-1,y1=-1;
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(data[(y*width+x)*4]>10){x0=Math.min(x,x0);x1=Math.max(x,x1);y0=Math.min(y,y0);y1=Math.max(y,y1);}
+ if(x1<x0)return Array(64).fill(0);
+ const bw=x1-x0+1,bh=y1-y0+1,s=7/Math.max(bw,bh),ox=(8-bw*s)/2,oy=(8-bh*s)/2;
+ const out=Array(64).fill(0),n=12;
+ // Supersample within each output cell; maintain aspect ratio.
+ for(let y=0;y<8;y++)for(let x=0;x<8;x++){let sum=0;for(let j=0;j<n;j++)for(let i=0;i<n;i++){let xx=Math.floor(x0+(x+(i+.5)/n-ox)/s),yy=Math.floor(y0+(y+(j+.5)/n-oy)/s);if(xx>=x0&&xx<=x1&&yy>=y0&&yy<=y1)sum+=data[(yy*width+xx)*4]/255;}out[y*8+x]=16*sum/(n*n);}
+ return out;
+}

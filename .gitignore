@@ -1,0 +1,4 @@
+.pw/
+.venv/
+__pycache__/
+*.pyc
