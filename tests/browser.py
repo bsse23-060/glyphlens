@@ -15,7 +15,7 @@ try:
         errors=[]
         page.on("pageerror",lambda err: errors.append(str(err)))
         page.goto(f"http://127.0.0.1:{server.server_port}/")
-        page.wait_for_function("document.querySelector('#neuralAcc').textContent !== '—'")
+        page.wait_for_function("document.querySelector('#pad').getAttribute('aria-disabled') === 'false' && !document.querySelector('#random').disabled")
         page.locator("#random").click()
         assert "Actual label:" in page.locator("#status").inner_text()
         page.locator('[data-model="linear"]').click()
