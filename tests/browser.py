@@ -1,6 +1,6 @@
 from pathlib import Path
 import functools, http.server, threading, json
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 import os
 
 root = Path(__file__).resolve().parents[1]
@@ -11,7 +11,7 @@ try:
     with sync_playwright() as p:
         executable=os.getenv("CHROMIUM_PATH")
         browser=p.chromium.launch(executable_path=executable, channel=os.getenv("PLAYWRIGHT_CHANNEL"), args=["--no-sandbox"] if executable and os.name!="nt" else [])
-        page=browser.new_page(viewport={"width":1440,"height":1100})
+        page=browser.new_page(viewport={"width":1440,"height":1100}, reduced_motion="reduce")
         errors=[]
         page.on("pageerror",lambda err: errors.append(str(err)))
         page.goto(f"http://127.0.0.1:{server.server_port}/")
@@ -30,13 +30,15 @@ try:
         page.locator("#gallery button").first.click()
         assert "misclassified" in page.locator("#status").inner_text()
         page.locator("#occlusion summary").click()
-        assert page.locator("#occlusionGrid span").count()==64
-        assert "original score" in page.locator("#occlusionSummary").inner_text()
+        expect(page.locator("#occlusionGrid span")).to_have_count(64)
+        expect(page.locator("#occlusionSummary")).to_contain_text("original score")
         page.locator("#clear").click()
-        assert page.locator("#occlusionGrid span").count()==0
+        expect(page.locator("#occlusionGrid span")).to_have_count(0)
         page.locator("#occlusion summary").click()
         assert page.locator("#digit").inner_text()=="—"
+        page.locator("#pad").scroll_into_view_if_needed()
         box=page.locator("#pad").bounding_box()
+        assert box is not None
         page.mouse.move(box["x"]+130,box["y"]+60)
         page.mouse.down()
         page.mouse.move(box["x"]+130,box["y"]+220,steps=15)
