@@ -29,6 +29,7 @@ try:
         assert page.locator("#galleryCount").inner_text().startswith(f"{m[i][j]} examples")
         page.locator("#gallery button").first.click()
         assert "misclassified" in page.locator("#status").inner_text()
+        expect(page.locator("#studio")).to_be_focused()
         page.locator("#occlusion summary").click()
         expect(page.locator("#occlusionGrid span")).to_have_count(64)
         expect(page.locator("#occlusionSummary")).to_contain_text("original score")
