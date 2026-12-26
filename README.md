@@ -6,6 +6,7 @@
 ![GlyphLens desktop studio](docs/studio.png)
 
 ## Explore
+- Open a local PNG, JPEG or WebP (up to 2 MB) of a single digit. Choose dark-on-light or light-on-dark ink; images stay in the browser, are contrasted against the median perimeter shade, cropped and reduced to the same 8×8 representation. This is not validated camera OCR. Blank/invalid images do not replace the current input.
 - Draw with mouse or touch; preview the 8-by-8 representation used by the classifiers. Expand the pixel editor to modify each input cell with mouse or keyboard (arrows to move; Space/Enter to cycle intensity).
 - Toggle logistic regression versus a 32-unit neural network. Both produce ten class scores using compact, exported weights and transparent JavaScript inference.
 - Inspect per-digit precision and recall derived from the selected classifier's confusion matrix, and compare the other classifier's top score.
@@ -57,7 +58,7 @@ Browser canvas → crop/resize to 64 values → dense layers → softmax
                                       └─ grayscale pixels  └─ comparison / error explorer
 ```
 
-See [model card](docs/model-card.md), [dataset attribution](assets/DATA.md), and [evaluation and model assets](assets). Python-to-JavaScript parity tests compare both classifiers' probabilities on every held-out image and recompute the reported confusion/accuracy. Draw and gallery actions are covered by headless Chromium tests.
+See [model card](docs/model-card.md), [dataset attribution](assets/DATA.md), and [evaluation and model assets](assets). Python-to-JavaScript parity tests compare both classifiers' probabilities on every held-out image and recompute the reported confusion/accuracy. Image import, blank image rejection, drawing and gallery actions are covered by headless Chromium tests.
 
 ## Design & provenance
 

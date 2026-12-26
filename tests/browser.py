@@ -16,6 +16,22 @@ try:
         page.on("pageerror",lambda err: errors.append(str(err)))
         page.goto(f"http://127.0.0.1:{server.server_port}/")
         page.wait_for_function("document.querySelector('#pad').getAttribute('aria-disabled') === 'false' && !document.querySelector('#random').disabled")
+        # Rasterize a genuine, held-out UCI sample as a dark-on-light PNG.
+        import zlib,struct
+        def png(values,width,height):
+            def chunk(t,d): return struct.pack(">I",len(d))+t+d+struct.pack(">I",zlib.crc32(t+d))
+            raw=b"".join(b"\0"+bytes(values[y*width:(y+1)*width]) for y in range(height))
+            return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",width,height,8,0,0,0,0))+chunk(b"IDAT",zlib.compress(raw))+chunk(b"IEND",b"")
+        source=evaluation["samples"][0]["pixels"]
+        image=png([round(255*(1-source[(y//20)*8+x//20]/16)) for y in range(160) for x in range(160)],160,160)
+        page.locator("#local-image").set_input_files({"name":"held-out.png","mimeType":"image/png","buffer":image})
+        expect(page.locator("#origin")).to_have_text("LOCAL IMAGE")
+        expect(page.locator("#status")).to_contain_text("Local image input")
+        assert page.locator("#digit").inner_text()!="—"
+        bad=png([255]*1600,40,40)
+        page.locator("#local-image").set_input_files({"name":"blank.png","mimeType":"image/png","buffer":bad})
+        expect(page.locator("#image-status")).to_contain_text("No visible digit ink")
+        expect(page.locator("#origin")).to_have_text("LOCAL IMAGE")
         page.locator("#random").click()
         assert "Actual label:" in page.locator("#status").inner_text()
         page.locator('[data-model="linear"]').click()

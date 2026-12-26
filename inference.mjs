@@ -35,3 +35,20 @@ export function occlusionSensitivity(pixels,layers){
    return baseScore-infer(changed,layers)[target];
  })};
 }
+
+// Input RGBA -> white ink on black. Flatten transparency against the selected
+// background and estimate its luminance from the perimeter median.
+export function imageToInk(data,width,height,polarity='dark'){
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||data.length!==width*height*4||!['dark','light'].includes(polarity))throw Error('Invalid image data');
+ const bg=polarity==='dark'?255:0,light=new Float64Array(width*height),border=[];
+ for(let i=0;i<light.length;i++){
+  const k=i*4,a=data[k+3]/255;
+  light[i]=(0.2126*data[k]+0.7152*data[k+1]+0.0722*data[k+2])*a+bg*(1-a);
+  const x=i%width,y=Math.floor(i/width);
+  if(x===0||x===width-1||y===0||y===height-1)border.push(light[i]);
+ }
+ border.sort((a,b)=>a-b);const level=border[Math.floor(border.length/2)],out=new Uint8ClampedArray(data.length);
+ for(let i=0;i<light.length;i++){const delta=polarity==='dark'?level-light[i]:light[i]-level,range=polarity==='dark'?level:255-level;
+  const value=delta<12||range<12?0:255*delta/range;out.set([value,value,value,255],i*4);}
+ return out;
+}
