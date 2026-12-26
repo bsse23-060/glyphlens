@@ -28,3 +28,17 @@ test('occlusion fixes original top class, leaves input intact and matches direct
  }
  assert.deepEqual(pixels,before);
 });
+
+test('local images handle both ink polarities and transparent pixels',async()=>{
+ const {imageToInk,normalizeInk}=await import('../inference.mjs');
+ for(const polarity of ['dark','light']){
+  const bg=polarity==='dark'?255:0,fg=255-bg,data=new Uint8ClampedArray(32*32*4);
+  for(let y=0;y<32;y++)for(let x=0;x<32;x++){
+   const v=x>=14&&x<18&&y>=6&&y<26?fg:bg;data.set([v,v,v,255],(y*32+x)*4);
+  }
+  const pixels=normalizeInk(imageToInk(data,32,32,polarity),32,32);
+  assert.ok(pixels.some(x=>x>8));
+  assert.ok(pixels.filter(x=>x>8).length<20);
+  assert.deepEqual(normalizeInk(imageToInk(new Uint8ClampedArray(32*32*4),32,32,polarity),32,32),Array(64).fill(0));
+ }
+});
