@@ -50,11 +50,12 @@ $('local-image').addEventListener('change',async e=>{
   bitmap=await createImageBitmap(file);
   if(token!==imageRevision)return;
   if(bitmap.width*bitmap.height>16000000)throw Error('Image dimensions are too large. Resize to under 16 megapixels.');
-  const tmp=document.createElement('canvas');tmp.width=tmp.height=280;let c=tmp.getContext('2d',{willReadFrequently:true});
-  c.fillStyle=polarity==='dark'?'#fff':'#000';c.fillRect(0,0,280,280);
-  const scale=280/Math.max(bitmap.width,bitmap.height),w=bitmap.width*scale,h=bitmap.height*scale;
-  c.drawImage(bitmap,(280-w)/2,(280-h)/2,w,h);
-  const ink=imageToInk(c.getImageData(0,0,280,280).data,280,280,polarity),next=normalizeInk(ink,280,280);
+  // Analyze the actual image perimeter, not artificial letterbox padding.
+  const scale=280/Math.max(bitmap.width,bitmap.height),w=Math.max(1,Math.round(bitmap.width*scale)),h=Math.max(1,Math.round(bitmap.height*scale));
+  const tmp=document.createElement('canvas');tmp.width=w;tmp.height=h;let c=tmp.getContext('2d',{willReadFrequently:true});
+  c.fillStyle=polarity==='dark'?'#fff':'#000';c.fillRect(0,0,w,h);
+  c.drawImage(bitmap,0,0,w,h);
+  const ink=imageToInk(c.getImageData(0,0,w,h).data,w,h,polarity),next=normalizeInk(ink,w,h);
   if(!next.some(x=>x>=.01))throw Error('No visible digit ink found. Check the polarity or choose another image.');
   if(token!==imageRevision)return;
   drawing=false;pointerId=null;sample=null;pixels=next;inputMode='image';paintPad();$('prompt').hidden=true;$('origin').textContent='LOCAL IMAGE';render();
