@@ -71,6 +71,25 @@ try:
         page.mouse.up()
         assert page.locator("#digit").inner_text()!="—"
         assert "Freehand mode" in page.locator("#status").inner_text()
+        # Keyboard selection can replace an interrupted pointer gesture. A held
+        # pointer must never mutate the 8×8 sample while it retains a real label.
+        page.locator("#clear").click()
+        page.locator("#pad").scroll_into_view_if_needed()
+        box=page.locator("#pad").bounding_box()
+        page.mouse.move(box["x"]+80,box["y"]+60)
+        page.mouse.down()
+        page.evaluate("window.previousRandom=Math.random; Math.random=()=>0")
+        page.locator("#random").focus()
+        page.keyboard.press("Space")
+        page.evaluate("Math.random=window.previousRandom; delete window.previousRandom")
+        expect(page.locator("#origin")).to_have_text(f"HELD-OUT #{evaluation['samples'][0]['id']}")
+        expected_pixels=page.locator("#pixels").evaluate("el=>el.toDataURL()")
+        expected_scores=page.locator("#comparison").inner_text()
+        page.mouse.move(box["x"]+220,box["y"]+220,steps=5)
+        page.mouse.up()
+        assert page.locator("#pixels").evaluate("el=>el.toDataURL()")==expected_pixels, "An interrupted pointer stroke changed a labeled held-out sample"
+        assert page.locator("#comparison").inner_text()==expected_scores
+        expect(page.locator("#status")).to_contain_text(f"Actual label: {evaluation['samples'][0]['label']}")
         page.locator("#clear").click()
         page.locator("#pixelEditor summary").click()
         first=page.locator("#editGrid button").first
